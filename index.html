@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">)
+<title>HEX DATA EDITOR</title>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #1e1e1e;
+    color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+}
+.converter-container {
+    background: #252526;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    width: 100%;
+    max-width: 800px;
+    transition: all 0.3s ease;
+}
+h1 {
+    color: #00bcd4;
+    text-align: center;
+    margin-bottom: 25px;
+    font-weight: 600;
+}
+.input-group, .output-group, .features-group { margin-bottom: 20px; }
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #9cdcfe;
+}
+textarea {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #333;
+    background: #1f1f1f;
+    color: #cccccc;
+    border-radius: 8px;
+    box-sizing: border-box;
+    resize: vertical;
+    min-height: 120px;
+    font-size: 14px;
+    font-family: Consolas, 'Courier New', monospace;
+}
+.controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+.btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: background-color 0.3s ease, transform 0.1s ease;
+    white-space: nowrap;
+}
+.btn-primary { background-color: #00bcd4; color: #1e1e1e; flex-grow: 1; }
+.btn-secondary { background-color: #4a4a4a; color: #f0f0f0; }
+.btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.message {
+    text-align: center;
+    color: #4caf50;
+    margin-top: 15px;
+    font-weight: 500;
+    height: 20px;
+}
+.features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 15px;
+    background: #1f1f1f;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #333;
+}
+.feature-item { display: flex; align-items: center; cursor: pointer; }
+.feature-item input[type="checkbox"] {
+    margin-right: 12px;
+    height: 18px;
+    width: 18px;
+    accent-color: #00bcd4;
+}
+.feature-item label {
+    margin-bottom: 0;
+    color: #cccccc;
+    font-weight: normal;
+    flex-grow: 1;
+}
+.feature-item:hover label { color: #00bcd4; }
+@media (max-width: 600px) {
+    .controls { flex-direction: column; }
+    .btn { width: 100%; }
+}
+/* background image overlay */
+.bg{position:fixed;inset:0;background-image:url('https://sf-static.upanhlaylink.com/img/image_20251021f4bf6f4f2f5804e8ecce2fe187dbbdfa.jpg');background-size:cover;background-position:center;filter:blur(4px) brightness(0.45);z-index:0;pointer-events:none;}
+.converter-container{position:relative;z-index:1;}
+#hexInfoBox::-webkit-scrollbar{width:8px;height:8px}
+#hexInfoBox::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.12);border-radius:8px}
+#hexInfoBox { display:none; }
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true"></div>
+
+
+<div id="hexInfoBox" title="Info" style="position:fixed;top:50px;right:12px;z-index:20000;max-width:360px;background:rgba(0,0,0,0.55);backdrop-filter:blur(6px);color:#fff;padding:12px;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,0.6);font-size:13px;line-height:1.25;">
+  <strong style="display:block;margin-bottom:6px;">Info</strong>
+  <div style="max-height:140px;overflow:auto;padding-right:6px;">
+    Hex data editor là một công cụ chuyên dụng cho phép người dùng xem, chỉnh sửa, phân tích và tạo ra các mã hex (mã thập lục phân) của tệp tin hoặc dữ liệu nhị phân, giúp can thiệp sâu vào cấu trúc bên trong của phần mềm, tài liệu hay các thiết bị lưu trữ.
+  </div>
+</div>
+
+
+<button id="openInfoBtn" class="btn btn-secondary" style="position:fixed;top:12px;right:12px;z-index:30000;">i</button>
+
+<div class="converter-container">
+    <h1>HEX DATA EDITOR</h1>
+
+    <div class="input-group">
+        <label for="shellInput">Shell Input ("key", "value", "code");</label>
+        <textarea id="shellInput" placeholder="Dán các lệnh shell gốc ở đây..."></textarea>
+    </div>
+
+    <hr style="border-color: #4a4a4a; margin: 25px 0;">
+
+    <div class="features-group">
+        <label>Tùy Chọn Chức Năng</label>
+        <div class="features-grid" id="features-container"></div>
+    </div>
+
+    <div class="controls">
+         <button class="btn btn-primary" onclick="generateCombinedHex()">START</button>
+    </div>
+
+    <hr style="border-color: #4a4a4a; margin: 25px 0;">
+
+    <div class="output-group">
+        <label for="hexOutput">Hex Output</label>
+        <textarea id="hexOutput" placeholder="Mã Hex kết hợp sẽ xuất hiện ở đây..." readonly></textarea>
+        <div class="controls">
+            <button class="btn btn-secondary" onclick="copyHexOutput()">Copy Hex</button>
+            <button class="btn btn-secondary" onclick="clearAll()">Delete All</button>
+            <button class="btn btn-secondary" id="exportConfigBtn">Export</button>
+        </div>
+    </div>
+
+    <div id="message" class="message"></div>
+</div>
+
+<script>
+const features = [
+    { id: 'featA', value: '0A', text: 'A 10: Không bật tâm khi kéo' },
+    { id: 'featB', value: '0B', text: 'B 11: Khóa mục tiêu – lock vào đầu' },
+    { id: 'featC', value: '0C', text: 'C 12: Kéo siêu dính – cực hút tâm' },
+    { id: 'featD', value: '0D', text: 'D 13: Auto head – tự nhắm vào đầu' },
+    { id: 'featF', value: 'FF', text: 'F 15: Max – bật toàn bộ hiệu ứng (ghi đè tất cả)' },
+    { id: 'feat1', value: '01', text: '0x01: Nhẹ máy, mở nền giảm lag' },
+    { id: 'feat2', value: '02', text: '0x02: Giữ tâm ổn định, chống giật' },
+    { id: 'feat3', value: '03', text: 'Bám nhẹ mục tiêu' },
+    { id: 'feat4', value: '04', text: 'Kéo nhẹ, hỗ trợ tự nhiên' },
+    { id: 'feat5', value: '05', text: 'Giữ lực, hạn chế lệch khi kéo' },
+    { id: 'feat6', value: '06', text: 'Fix rung khi bắn liên tục' },
+    { id: 'feat9', value: '09', text: 'Head nhẹ, tâm ưu tiên điểm chết' },
+    { id: 'feat0F', value: '0F', text: 'Full nền nhẹ (bật 1–4)' },
+    { id: 'feat1A', value: '1A', text: 'Nâng lực kéo, dính mạnh' },
+    { id: 'feat1F', value: '1F', text: 'Bật toàn bộ nhóm 1x (auto nhẹ)' },
+    { id: 'feat2F', value: '2F', text: 'Full nhóm 2x (kéo mạnh, hút liên tục)' }
+];
+
+function populateFeatures() {
+    const container = document.getElementById('features-container');
+    features.forEach(feature => {
+        const item = document.createElement('div');
+        item.className = 'feature-item';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.id = feature.id;
+        checkbox.value = feature.value;
+        const label = document.createElement('label');
+        label.htmlFor = feature.id;
+        label.textContent = feature.text;
+        item.appendChild(checkbox);
+        item.appendChild(label);
+        container.appendChild(item);
+    });
+}
+window.onload = populateFeatures;
+
+function stringToHex(str) {
+    let hex = '';
+    for (let i = 0; i < str.length; i++) {
+        let charCode = str.charCodeAt(i).toString(16);
+        hex += charCode.padStart(2, '0') + ' ';
+    }
+    return hex.trim().toUpperCase();
+}
+
+function generateCombinedHex() {
+    const shellInput = document.getElementById('shellInput').value;
+    const hexOutput = document.getElementById('hexOutput');
+    const message = document.getElementById('message');
+
+    const shellHex = shellInput.trim() ? stringToHex(shellInput.trim()) : '';
+    const shellHexArray = shellHex ? shellHex.split(' ') : [];
+    const selectedFeatures = [];
+    const checkboxes = document.querySelectorAll('#features-container input[type="checkbox"]');
+    let maxEffectEnabled = false;
+
+    checkboxes.forEach(cb => {
+        if (cb.checked) {
+            if (cb.value === 'FF') maxEffectEnabled = true;
+            selectedFeatures.push(cb.value);
+        }
+    });
+
+    let featureHexPattern = [];
+    if (maxEffectEnabled) featureHexPattern = ['FF'];
+    else if (selectedFeatures.length > 0) featureHexPattern = selectedFeatures;
+
+    const TARGET_BYTE_COUNT = 51200;
+    const combinedPattern = [...shellHexArray, ...featureHexPattern];
+
+    if (combinedPattern.length === 0) {
+        hexOutput.value = '';
+        message.textContent = "Vui lòng nhập shell hoặc chọn một tính năng.";
+        message.style.color = '#ff9800';
+        return;
+    }
+
+    let finalHexArray = [];
+    while (finalHexArray.length < TARGET_BYTE_COUNT) {
+        finalHexArray.push(...combinedPattern);
+    }
+    let sizedArray = finalHexArray.slice(0, TARGET_BYTE_COUNT);
+    for (let i = sizedArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [sizedArray[i], sizedArray[j]] = [sizedArray[j], sizedArray[i]];
+    }
+
+    hexOutput.value = sizedArray.join(' ');
+    message.textContent = "ĐÃ TẠO XONG";
+    message.style.color = '#4caf50';
+}
+
+function copyHexOutput() {
+    const hexOutput = document.getElementById('hexOutput');
+    const message = document.getElementById('message');
+    if (!hexOutput.value.trim()) {
+        message.textContent = " không có mã shell";
+        message.style.color = '#ff9800';
+        return;
+    }
+    hexOutput.select();
+    document.execCommand('copy');
+    message.textContent = "ĐÃ SAO CHÉP ";
+    message.style.color = '#4caf50';
+}
+
+function clearAll() {
+    document.getElementById('shellInput').value = '';
+    document.getElementById('hexOutput').value = '';
+    document.querySelectorAll('#features-container input[type="checkbox"]').forEach(cb => cb.checked = false);
+    document.getElementById('message').textContent = 'DELETE ALL';
+    document.getElementById('message').style.color = '#4a4a4a';
+}
+
+
+async function exportConfig() {
+    const shell = document.getElementById('shellInput').value || '';
+    const features = Array.from(document.querySelectorAll('#features-container input[type="checkbox"]:checked')).map(cb=>cb.value);
+    const hexData = document.getElementById('hexOutput').value.trim();
+
+    if (!hexData) { alert(' Không có dữ liệu để export!'); return; }
+
+    const now = new Date().toISOString();
+    const content = [
+        'Exported: ' + now, '',
+        'Shell Input:', shell, '',
+        'Selected Features:', features.length ? features.join(', ') : '(none)', '',
+        'Hex Output:', hexData, ''
+    ].join('\n');
+
+    if ('showSaveFilePicker' in window) {
+        
+        try {
+            const handle = await window.showSaveFilePicker({
+                suggestedName: 'hex_editor_config_' + now.replace(/[:.]/g, '-') + '.txt',
+                types: [{ description: 'Text Files', accept: {'text/plain': ['.txt']} }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(content);
+            await writable.close();
+            alert(' Export thành công!');
+        } catch (err) {
+            console.error(err);
+            alert(' Export bị hủy hoặc thất bại!');
+        }
+    } else {
+        
+        const blob = new Blob([content], {type:'text/plain;charset=utf-8'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'hex_editor_config_' + now.replace(/[:.]/g, '-') + '.txt';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+    }
+}
+document.getElementById('exportConfigBtn').addEventListener('click', exportConfig);
+
+
+document.getElementById('openInfoBtn').addEventListener('click', () => {
+    const box = document.getElementById('hexInfoBox');
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 5000);
+});
+</script>
+</body>
+</html>
